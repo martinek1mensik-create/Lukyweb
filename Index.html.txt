@@ -1,0 +1,479 @@
+
+<!DOCTYPE html>
+<html lang="cs" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Spotify Wrapped - Lukáš Klocek</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        darkBg: '#0B0D14',
+                        cardBg: '#141926',
+                        accentOrange: '#FF5E1A',
+                        warmAmber: '#FFA033',
+                        smokeBlue: '#2A3347',
+                        creamText: '#F5F3EE',
+                        mutedGray: '#B8B2A8'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Archivo Black', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            background-color: #0B0D14;
+            color: #F5F3EE;
+            font-family: 'Inter', sans-serif;
+            overflow: hidden;
+            touch-action: pan-y;
+        }
+        .display-font {
+            font-family: 'Archivo Black', sans-serif;
+        }
+        .glow-sunset {
+            background: radial-gradient(circle at 50% 100%, rgba(255, 94, 26, 0.35) 0%, rgba(255, 160, 51, 0.15) 40%, transparent 70%);
+        }
+        ::-webkit-scrollbar {
+            width: 4px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(20, 25, 38, 0.5);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #FF5E1A;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="h-full flex items-center justify-center p-0 md:p-4 select-none">
+
+    <!-- Hlavní obal pro 9:16 formát -->
+    <div id="app-container" class="relative w-full h-full md:w-[414px] md:h-[896px] md:rounded-[40px] md:border-[8px] md:border-[#2A3347] md:shadow-2xl bg-darkBg overflow-hidden flex flex-col glow-sunset">
+
+        <!-- Horní progress bary slajdů -->
+        <div id="progress-bars" class="absolute top-0 left-0 right-0 z-40 flex gap-1 p-3 bg-gradient-to-b from-[#0B0D14]/90 to-transparent"></div>
+
+        <!-- Tlačítko pro úpravy -->
+        <button onclick="openEditModal()" class="absolute top-8 right-4 z-50 bg-[#141926]/80 hover:bg-[#2A3347] text-creamText p-2 rounded-full backdrop-blur-md transition border border-[#2A3347] shadow-lg" title="Upravit texty a fotky">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-warmAmber" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+        </button>
+
+        <!-- Hlavní kontejner pro slajdy -->
+        <div id="slides-wrapper" class="relative w-full h-full flex transition-transform duration-300 ease-out" style="transform: translateX(0%);"></div>
+
+        <!-- Dotyková / klikací navigace -->
+        <div class="absolute inset-y-0 left-0 w-1/3 z-30 cursor-pointer" onclick="prevSlide()"></div>
+        <div class="absolute inset-y-0 right-0 w-1/2 z-30 cursor-pointer" onclick="nextSlide()"></div>
+    </div>
+
+    <!-- REŽIM ÚPRAV MODAL -->
+    <div id="edit-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-md hidden flex items-center justify-center p-4">
+        <div class="bg-cardBg border border-smokeBlue rounded-3xl w-full max-w-lg max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="p-5 border-b border-smokeBlue flex items-center justify-between bg-darkBg/50">
+                <div class="flex items-center gap-2">
+                    <span class="text-accentOrange text-xl">🎛️</span>
+                    <h2 class="display-font text-lg text-creamText">Režim úprav & Sdílení dat</h2>
+                </div>
+                <button onclick="closeEditModal()" class="text-mutedGray hover:text-creamText text-xl font-bold px-2">✕</button>
+            </div>
+            
+            <div id="edit-form-content" class="p-6 overflow-y-auto space-y-6 flex-1"></div>
+
+            <div class="p-4 border-t border-smokeBlue bg-darkBg/80 flex flex-wrap gap-3 items-center justify-between">
+                <div class="flex gap-2">
+                    <button onclick="exportData()" class="px-4 py-2 bg-smokeBlue hover:bg-[#394661] text-creamText text-xs font-semibold rounded-xl transition flex items-center gap-1.5">
+                        <span>📤</span> Exportovat data (JSON)
+                    </button>
+                    <label class="px-4 py-2 bg-smokeBlue hover:bg-[#394661] text-creamText text-xs font-semibold rounded-xl transition cursor-pointer flex items-center gap-1.5">
+                        <span>📥</span> Importovat data
+                        <input type="file" id="import-file" accept=".json" onchange="importData(event)" class="hidden">
+                    </label>
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="resetToDefaults()" class="px-3 py-2 text-xs text-mutedGray hover:text-creamText transition">Obnovit výchozí</button>
+                    <button onclick="saveAndCloseEdit()" class="px-5 py-2.5 bg-gradient-to-r from-accentOrange to-warmAmber text-white font-bold rounded-xl shadow-lg hover:opacity-90 transition text-sm">Uložit a zavřít</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- LOGIKA A SKRIPTY -->
+    <script>
+        const defaultData = {
+            minutesCount: 87840,
+            slides: [
+                {
+                    id: 1,
+                    type: 'intro',
+                    badge: 'Tohle mě napadlo úplně náhodou 🥹',
+                    title: 'OUR WRAPPED',
+                    text: 'Když jsem nad tím tak přemýšlel, řekl jsem si, že pro tebe vytvořím tohle osobní Spotify Wrapped.',
+                    photo: '',
+                    spotifyId: '2vXKRlJBXyOcvZYTdNeckS'
+                },
+                {
+                    id: 2,
+                    type: 'top_artist',
+                    badge: 'LUKÁŠ KLOCEK',
+                    title: 'TOP ARTIST',
+                    text: 'Nejposlouchanější a nejdůležitější člověk v mém životě.',
+                    photo: ''
+                },
+                {
+                    id: 3,
+                    type: 'counter',
+                    badge: 'MINUT SPOLU',
+                    title: 'SPOLU NA CESTĚ',
+                    text: 'Je neskutečné, že jsou to už dva měsíce, ale zároveň mám pocit, jako bych tě znal celý život. Poslední dva měsíce jsem nejšťastnější člověk na světě. Miluju tě, Luky❤️',
+                    photo: ''
+                },
+                {
+                    id: 4,
+                    type: 'vibe',
+                    badge: 'Zimní stadion',
+                    title: 'Brusle s Markem🥹',
+                    text: 'Vždycky s tebou rád trávím čas sám, ale kdykoliv vezmeš někoho ze svých kámošů s náma, tak to taky bylo vždycky super',
+                    photo: ''
+                },
+                {
+                    id: 5,
+                    type: 'bar',
+                    badge: 'Večery s přáteli',
+                    title: 'BAR',
+                    text: 'Těším se až půjdem znova🍻',
+                    photo: ''
+                },
+                {
+                    id: 6,
+                    type: 'wellness',
+                    badge: 'Wellness🧖‍♂️',
+                    title: 'RELAX S NELI🥹🥹',
+                    text: 'Když si potřebujeme odpočinout, šli jsme za Neli na wellness.',
+                    photo: ''
+                },
+                {
+                    id: 7,
+                    type: 'special_track',
+                    badge: 'Upřímná slova pro tebe',
+                    title: 'NÁŠ VZTAH',
+                    text: 'Vím, že to se mnou občas není jednoduché, ale snažím se, aby náš vztah byl krásný. Neskutečně mi na tobě záleží.',
+                    photo: ''
+                },
+                {
+                    id: 8,
+                    type: 'lost_fire',
+                    badge: 'LOST IN THE FIRE',
+                    title: 'I WANT YOU TO STAY',
+                    text: '„I’m tired of being home alone\nUsed to have a girl a day\nBut I want you to stay“',
+                    photo: ''
+                },
+                {
+                    id: 9,
+                    type: 'roblox',
+                    badge: 'Roblox',
+                    title: 'Když nejsme zrovna spolu',
+                    text: 'Poslední večery kdy jsme volali dlouho do noci a hrali roblox byly super, těším se až se z našeho domečku v Bloxburgu stane realita💋',
+                    photo: ''
+                },
+                {
+                    id: 10,
+                    type: 'finale',
+                    badge: 'Miluju tě',
+                    title: 'KRÁSNÉ VÝROČÍ!',
+                    text: 'Je neskutečné, že jsou to už dva měsíce, ale zároveň mám pocit, jako bych tě znal celý život. Poslední dva měsíce jsem nejšťastnější člověk na světě. Miluju tě, prcinko. A když nemůžeme být spolu, tak jsem ti chtěl dát aspoň toto.',
+                    photo: ''
+                }
+            ]
+        };
+
+        let appData = JSON.parse(localStorage.getItem('spotify_wrapped_lukas_data')) || defaultData;
+        let currentSlide = 0;
+        let slideInterval;
+        let progressTimer = 0;
+        const SLIDE_DURATION = 8000;
+
+        const wrapper = document.getElementById('slides-wrapper');
+        const progressContainer = document.getElementById('progress-bars');
+
+        function initApp() {
+            renderProgressBars();
+            renderSlides();
+            goToSlide(0);
+            startAutoAdvance();
+        }
+
+        function renderProgressBars() {
+            progressContainer.innerHTML = '';
+            appData.slides.forEach((_, idx) => {
+                const bar = document.createElement('div');
+                bar.className = 'flex-1 h-1 bg-smokeBlue/60 rounded-full overflow-hidden cursor-pointer';
+                bar.innerHTML = `<div id="prog-${idx}" class="h-full bg-gradient-to-r from-accentOrange to-warmAmber w-0 transition-all duration-100"></div>`;
+                bar.onclick = () => goToSlide(idx);
+                progressContainer.appendChild(bar);
+            });
+        }
+
+        function renderSlides() {
+            wrapper.innerHTML = '';
+            appData.slides.forEach((slide, idx) => {
+                const slideEl = document.createElement('div');
+                slideEl.className = 'w-full h-full flex-shrink-0 flex flex-col justify-between p-6 pt-12 pb-16 overflow-y-auto relative';
+                
+                let photoHtml = '';
+                if (slide.photo) {
+                    photoHtml = `<div class="w-full h-56 md:h-64 rounded-2xl overflow-hidden border border-smokeBlue shadow-lg mb-6 relative flex-shrink-0">
+                        <img src="${slide.photo}" class="w-full h-full object-cover" alt="Vzpomínka">
+                    </div>`;
+                } else {
+                    photoHtml = `<div class="w-full h-48 md:h-56 rounded-2xl bg-gradient-to-br from-[#1c2333] to-[#111622] border border-smokeBlue/60 shadow-lg mb-6 flex flex-col items-center justify-center p-4 relative flex-shrink-0 overflow-hidden">
+                        <div class="absolute inset-0 glow-sunset opacity-50"></div>
+                        <span class="text-3xl mb-2 relative z-10">🌅</span>
+                        <span class="text-xs text-mutedGray tracking-widest uppercase relative z-10 font-semibold">Vzpomínka na náš moment</span>
+                    </div>`;
+                }
+
+                let extraContent = '';
+                if (slide.type === 'intro') {
+                    extraContent = `
+                        <div class="w-full bg-[#141926]/90 border border-smokeBlue rounded-2xl p-3 shadow-xl mb-4 backdrop-blur-md flex-shrink-0">
+                            <iframe style="border-radius:12px" src="https://open.spotify.com/embed/track/${slide.spotifyId || '2vXKRlJBXyOcvZYTdNeckS'}?utm_source=generator&theme=0" width="100%" height="80" frameBorder="0" allowfullscreen="" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
+                        </div>
+                    `;
+                } else if (slide.type === 'counter') {
+                    extraContent = `
+                        <div class="my-4 py-4 px-6 bg-cardBg/80 border border-smokeBlue rounded-2xl text-center shadow-inner flex-shrink-0">
+                            <div class="text-4xl md:text-5xl display-font text-warmAmber tracking-tight mb-1" id="counter-val">0</div>
+                            <div class="text-xs text-mutedGray uppercase tracking-widest font-semibold">Minut společného štěstí</div>
+                        </div>
+                    `;
+                }
+
+                slideEl.innerHTML = `
+                    <div class="flex flex-col h-full justify-between max-w-md mx-auto w-full z-10">
+                        <div>
+                            <div class="inline-block px-3 py-1 rounded-full bg-smokeBlue/60 text-warmAmber text-xs font-semibold tracking-wider uppercase mb-3 border border-smokeBlue">
+                                ${slide.badge}
+                            </div>
+                            <h1 class="text-3xl md:text-4xl display-font text-creamText tracking-tight mb-4">
+                                ${slide.title}
+                            </h1>
+                        </div>
+
+                        <div class="flex-1 flex flex-col justify-center my-auto">
+                            ${photoHtml}
+                            ${extraContent}
+                            <p class="text-mutedGray text-sm md:text-base leading-relaxed whitespace-pre-line bg-cardBg/40 p-4 rounded-2xl border border-smokeBlue/30 backdrop-blur-sm">
+                                ${slide.text}
+                            </p>
+                        </div>
+
+                        <div class="text-center pt-2 text-xs text-mutedGray/60">
+                            Slajd ${idx + 1} z ${appData.slides.length} • Klepnutím vpravo posuneš dál
+                        </div>
+                    </div>
+                `;
+                wrapper.appendChild(slideEl);
+            });
+        }
+
+        function goToSlide(index) {
+            if (index < 0) index = 0;
+            if (index >= appData.slides.length) index = appData.slides.length - 1;
+            currentSlide = index;
+            
+            wrapper.style.transform = `translateX(-${currentSlide * 100}%)`;
+            
+            appData.slides.forEach((_, idx) => {
+                const bar = document.getElementById(`prog-${idx}`);
+                if (idx < currentSlide) bar.style.width = '100%';
+                else if (idx === currentSlide) bar.style.width = '0%';
+                else bar.style.width = '0%';
+            });
+
+            progressTimer = 0;
+
+            if (appData.slides[currentSlide].type === 'counter') {
+                animateCounter();
+            }
+        }
+
+        function nextSlide() {
+            if (currentSlide < appData.slides.length - 1) {
+                goToSlide(currentSlide + 1);
+            } else {
+                goToSlide(0);
+            }
+        }
+
+        function prevSlide() {
+            if (currentSlide > 0) {
+                goToSlide(currentSlide - 1);
+            }
+        }
+
+        function startAutoAdvance() {
+            clearInterval(slideInterval);
+            slideInterval = setInterval(() => {
+                progressTimer += 100;
+                const currentBar = document.getElementById(`prog-${currentSlide}`);
+                if (currentBar) {
+                    const percent = (progressTimer / SLIDE_DURATION) * 100;
+                    currentBar.style.width = `${percent}%`;
+                }
+
+                if (progressTimer >= SLIDE_DURATION) {
+                    nextSlide();
+                }
+            }, 100);
+        }
+
+        function animateCounter() {
+            const target = appData.minutesCount || 87840;
+            const el = document.getElementById('counter-val');
+            if (!el) return;
+            let current = 0;
+            const step = Math.ceil(target / 40);
+            const timer = setInterval(() => {
+                current += step;
+                if (current >= target) {
+                    current = target;
+                    clearInterval(timer);
+                }
+                el.innerText = current.toLocaleString('cs-CZ');
+            }, 30);
+        }
+
+        function openEditModal() {
+            clearInterval(slideInterval);
+            const container = document.getElementById('edit-form-content');
+            container.innerHTML = `
+                <div class="mb-4">
+                    <label class="block text-xs font-semibold text-warmAmber uppercase mb-1">Počet minut společného času (Slajd 3):</label>
+                    <input type="number" id="edit-minutes" value="${appData.minutesCount}" class="w-full bg-darkBg border border-smokeBlue rounded-xl p-3 text-creamText text-sm focus:border-accentOrange outline-none">
+                </div>
+            `;
+
+            appData.slides.forEach((slide, idx) => {
+                container.innerHTML += `
+                    <div class="bg-darkBg/60 border border-smokeBlue rounded-2xl p-4 space-y-3">
+                        <div class="text-xs font-bold text-warmAmber uppercase">SLAJD ${idx + 1} • ${slide.type.toUpperCase()}</div>
+                        <div>
+                            <label class="block text-xs text-mutedGray mb-1">Nadpis:</label>
+                            <input type="text" id="slide-title-${idx}" value="${slide.title}" class="w-full bg-cardBg border border-smokeBlue rounded-xl p-2.5 text-creamText text-sm focus:border-accentOrange outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-mutedGray mb-1">Podnadpis / Štítek:</label>
+                            <input type="text" id="slide-badge-${idx}" value="${slide.badge}" class="w-full bg-cardBg border border-smokeBlue rounded-xl p-2.5 text-creamText text-sm focus:border-accentOrange outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-mutedGray mb-1">Můj text / popis:</label>
+                            <textarea id="slide-text-${idx}" rows="3" class="w-full bg-cardBg border border-smokeBlue rounded-xl p-2.5 text-creamText text-sm focus:border-accentOrange outline-none">${slide.text}</textarea>
+                        </div>
+                        <div>
+                            <label class="block text-xs text-mutedGray mb-1">Fotka (Nahrát ze zařízení nebo URL):</label>
+                            <input type="file" accept="image/*" onchange="handleImageUpload(event, ${idx})" class="w-full text-xs text-mutedGray file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-smokeBlue file:text-creamText hover:file:bg-accentOrange transition mb-2">
+                            <input type="text" id="slide-photo-${idx}" value="${slide.photo || ''}" placeholder="Nebo vlož odkaz na obrázek..." class="w-full bg-cardBg border border-smokeBlue rounded-xl p-2 text-creamText text-xs focus:border-accentOrange outline-none">
+                        </div>
+                    </div>
+                `;
+            });
+
+            document.getElementById('edit-modal').classList.remove('hidden');
+        }
+
+        function closeEditModal() {
+            document.getElementById('edit-modal').classList.add('hidden');
+            startAutoAdvance();
+        }
+
+        function handleImageUpload(event, idx) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                document.getElementById(`slide-photo-${idx}`).value = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function saveAndCloseEdit() {
+            appData.minutesCount = parseInt(document.getElementById('edit-minutes').value) || 87840;
+            appData.slides.forEach((slide, idx) => {
+                slide.title = document.getElementById(`slide-title-${idx}`).value;
+                slide.badge = document.getElementById(`slide-badge-${idx}`).value;
+                slide.text = document.getElementById(`slide-text-${idx}`).value;
+                slide.photo = document.getElementById(`slide-photo-${idx}`).value;
+            });
+
+            localStorage.setItem('spotify_wrapped_lukas_data', JSON.stringify(appData));
+            closeEditModal();
+            renderSlides();
+            goToSlide(currentSlide);
+        }
+
+        function resetToDefaults() {
+            if (confirm("Opravdu chceš obnovit výchozí texty?")) {
+                appData = JSON.parse(JSON.stringify(defaultData));
+                localStorage.removeItem('spotify_wrapped_lukas_data');
+                closeEditModal();
+                renderSlides();
+                goToSlide(0);
+            }
+        }
+
+        function exportData() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(appData));
+            const downloadAnchor = document.createElement('a');
+            downloadAnchor.setAttribute("href", dataStr);
+            downloadAnchor.setAttribute("download", "spotify_wrapped_lukas_data.json");
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+        }
+
+        function importData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    appData = JSON.parse(e.target.result);
+                    localStorage.setItem('spotify_wrapped_lukas_data', JSON.stringify(appData));
+                    closeEditModal();
+                    renderSlides();
+                    goToSlide(0);
+                    alert("Data byla úspěšně importována!");
+                } catch (err) {
+                    alert("Chyba při čtení JSON souboru.");
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (document.getElementById('edit-modal').classList.contains('hidden')) {
+                if (e.key === 'ArrowRight' || e.key === ' ') {
+                    nextSlide();
+                } else if (e.key === 'ArrowLeft') {
+                    prevSlide();
+                }
+            }
+        });
+
+        window.onload = initApp;
+    </script>
+</body>
+</html>
